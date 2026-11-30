@@ -13,20 +13,24 @@ jobs:
       - run: |
           set +e
           UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
-          mkdir -p _tmp/logos; : > _tmp/logos/found.tsv
-          for site in millennium:https://www.millenniumhotels.com sawai:https://sawaifragrances.com sawai:https://www.sawaifragrances.com pragati:https://www.pragatiaroma.com pragati:https://pragatiaroma.com tahakom:https://www.tahakom.com tahakom:https://tahakom.com jammaz:https://www.aljammaz.com jammaz:https://aljammaz.com jammaz:https://www.aljammaztech.com commscope:https://www.commscope.com; do
-            n=${site%%:*}; u=${site#*:}
-            curl -sSL -m 30 -A "$UA" "$u" -o /tmp/p.html || continue
-            echo -e "PAGE\t$n\t$u\t$(stat -c%s /tmp/p.html)" >> _tmp/logos/found.tsv
-            sed 's/\\\//\//g' /tmp/p.html | grep -oiE '(src|href|data-src|srcset)="[^" ]*logo[^" ]*\.(svg|png|webp|jpg)[^"]*"' | sed -E 's/^[a-z-]+="//; s/"$//; s/ .*//' | head -8 | while read l; do
-              case "$l" in //*) l="https:$l";; /*) l="$(echo $u | grep -oE '^https://[^/]+')$l";; http*) ;; *) l="$u/$l";; esac
-              echo -e "LOGO\t$n\t$l" >> _tmp/logos/found.tsv
-            done
+          mkdir -p _tmp/l2
+          for u in https://www.pragatiaroma.com https://www.commscope.com; do
+            n=$(echo $u | cut -d/ -f3); curl -sSL -m 30 -A "$UA" "$u" -o _tmp/l2/$n.html
+            sed 's/\\\//\//g' _tmp/l2/$n.html | grep -oiE '(src|href|data-src)="[^"]+\.(svg|png|webp)[^"]*"' | head -40 > _tmp/l2/$n.imgs
           done
-          i=0; grep '^LOGO' _tmp/logos/found.tsv | awk -F'\t' '!s[$3]++' | while IFS=$'\t' read t n l; do i=$((i+1)); ext=$(echo "${l%%\?*}" | grep -oE '\.[a-z]+$'); curl -sSfL -m 30 -A "$UA" -o "_tmp/logos/$n-$i$ext" "$l" && echo -e "$n-$i$ext\t$l" >> _tmp/logos/dl.tsv; done
-          # Wikimedia CommScope
-          curl -sSfL -A "$UA" -o _tmp/logos/commscope-wiki.svg "https://upload.wikimedia.org/wikipedia/commons/0/0d/CommScope_logo.svg"
-          ls -la _tmp/logos; cat _tmp/logos/found.tsv
+          # Wikimedia Commons search for logos
+          for q in "CommScope logo" "Systimax logo"; do
+            curl -sG -A "$UA" "https://commons.wikimedia.org/w/api.php" --data-urlencode "action=query" --data-urlencode "list=search" --data-urlencode "srsearch=$q" --data-urlencode "srnamespace=6" --data-urlencode "format=json" >> _tmp/l2/wiki.json; echo >> _tmp/l2/wiki.json
+          done
+          f=$(grep -oE '"title":"File:[^"]*[Cc]omm[Ss]cope[^"]*\.(svg|png)"' _tmp/l2/wiki.json | head -1 | sed 's/"title":"//; s/"$//')
+          echo "wiki file: $f"
+          if [ -n "$f" ]; then
+            url=$(curl -sG -A "$UA" "https://commons.wikimedia.org/w/api.php" --data-urlencode "action=query" --data-urlencode "titles=$f" --data-urlencode "prop=imageinfo" --data-urlencode "iiprop=url" --data-urlencode "format=json" | grep -oE '"url":"[^"]+' | head -1 | cut -d'"' -f4)
+            echo "url: $url"; curl -sSfL -A "$UA" -o "_tmp/l2/commscope.${url##*.}" "$url"
+          fi
+          # pragati: download any logo-ish images from its page
+          grep -oiE '"[^"]+"' _tmp/l2/www.pragatiaroma.com.imgs | tr -d '"' | grep -iE 'logo|brand|pragati' | head -5 | while read l; do case "$l" in //*) l="https:$l";; /*) l="https://www.pragatiaroma.com$l";; http*) ;; *) l="https://www.pragatiaroma.com/$l";; esac; curl -sSfL -A "$UA" -o "_tmp/l2/pragati-$(basename "${l%%\?*}")" "$l"; echo "$l" >> _tmp/l2/pragati.txt; done
+          ls -la _tmp/l2
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -A _tmp; git commit -qm "tmp: logos" || true; git push origin HEAD:tmp-crawl
+          git add -A _tmp; git commit -qm "tmp: logos2" || true; git push origin HEAD:tmp-crawl
