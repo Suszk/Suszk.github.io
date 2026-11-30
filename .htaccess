@@ -35,7 +35,6 @@ RewriteRule ^ index.html [QSA,L]
 AddType video/mp4 .mp4
 AddType image/webp .webp
 
-# Staging: keep out of search engines
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
 </IfModule>
