@@ -2140,3 +2140,6 @@ main:focus { outline: none; }
 .project-ch__img.is-sq img { aspect-ratio: 1 / 1; }
 .project-ch__video { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: #e9e7e1; }
 .project-ch__media--2 .reveal:first-child:has(.is-tall), .project-ch__media--2 .reveal:first-child:has(.is-sq) { grid-column: auto; }
+.lmq2 .lmq__item img[alt="Tahakom"] { height: 44px; }
+.lmq2 .lmq__item img[alt="Al Jammaz Technologies"], .lmq2 .lmq__item img[alt="Pragati Aroma"], .lmq2 .lmq__item img[alt="Sawai Fragrances"] { height: 36px; }
+.lmq2 .lmq__item img[alt="CommScope"] { height: 22px; }
